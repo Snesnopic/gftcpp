@@ -1,10 +1,13 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include <string>
 #include <filesystem>
 #include <cstdint>
 #include <cstring>
 #include <array>
+#include <cstdlib>
+#include <system_error>
 
 namespace fs = std::filesystem;
 
@@ -19,6 +22,12 @@ void print_usage() {
 }
 
 bool pack(const fs::path& input, const fs::path& output) {
+    std::error_code ec;
+    if (!fs::is_regular_file(input, ec)) {
+        std::cerr << "input is not a regular file: " << input << "\n";
+        return false;
+    }
+
     std::ifstream in(input, std::ios::binary);
     if (!in) {
         std::cerr << "cannot open input file: " << input << "\n";
@@ -27,6 +36,11 @@ bool pack(const fs::path& input, const fs::path& output) {
 
     std::vector<uint8_t> payload((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     in.close();
+
+    if (payload.empty()) {
+        std::cerr << "input file is empty: " << input << "\n";
+        return false;
+    }
 
     std::ofstream out(output, std::ios::binary);
     if (!out) {
@@ -73,6 +87,10 @@ bool unpack(const fs::path& input, const fs::path& output) {
     }
 
     uint32_t header_size = *reinterpret_cast<uint32_t*>(data.data() + 0x10);
+    if (header_size < GFT_HEADER_SIZE) {
+        std::cerr << "invalid gft header size\n";
+        return false;
+    }
     if (data.size() <= header_size) {
         std::cerr << "gft file truncated or empty\n";
         return false;
