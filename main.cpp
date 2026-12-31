@@ -110,6 +110,11 @@ bool unpack(const fs::path& input, const fs::path& output) {
 }
 
 int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        print_usage();
+        return EXIT_SUCCESS;
+    }
+
     if (argc == 2) {
         const std::string arg = argv[1];
         if (arg == "--version") {
